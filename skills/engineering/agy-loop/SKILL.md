@@ -45,6 +45,8 @@ Prompt agy to:
   code, wrong layer) — skip style and framework-taste nitpicks.
 - Verify each candidate against callers, types, and surrounding code before reporting; drop
   speculative "what-ifs" or cases already handled upstream.
+- On large or multi-area diffs, fan out read-only subagents by subsystem or concern as
+  needed, then verify and synthesize their findings.
 - Not edit, stage, commit, or delete any files — review only.
 - Report each finding with `file:line`, severity, concrete problem, and suggested fix, or
   say plainly it found nothing.
