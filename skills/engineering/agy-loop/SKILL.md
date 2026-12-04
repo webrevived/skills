@@ -1,9 +1,10 @@
 ---
 name: agy-loop
-description: Review code changes with the agy CLI (Gemini 4 Neon), fix valid findings, and re-review the fixes until clean. Use only when the user explicitly asks for agy-loop — never on your own initiative.
+description: Review code changes with the agy CLI (Gemini 4 Neon), fix valid findings, and re-review the fixes until clean. Use only when the user explicitly asks for it (e.g. "run an agy loop", "agy-loop this", "have agy review and fix") — never on your own initiative, not even after finishing a change.
 argument-hint: '[review focus, base ref, or model]'
-disable-model-invocation: true
 ---
+
+**Run this only when the user explicitly asks for an agy loop. Never start it on your own.**
 
 Use the `agy` CLI as an independent reviewer. You fix; agy reviews. Loop until agy
 reports nothing new.
