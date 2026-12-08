@@ -25,6 +25,8 @@ agy -p "$(cat "$PROMPT_FILE")" --model "$MODEL" --output-format json
 - Don't pass `--mode` (`plan` and `accept-edits` deny shell commands headless, so agy can't
   run `git diff`). The default mode works; the prompt keeps it read-only.
 - A run takes minutes — use a long timeout or run in the background and wait.
+- If `response` is empty or says a tool was auto-denied, agy's safety check was likely
+  unavailable: wait ~30s and rerun the same command once before asking the user.
 - If `agy` fails or times out, report the error; don't retry with invented flags.
 
 ## 1. Full review
