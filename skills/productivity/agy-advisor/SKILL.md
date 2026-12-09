@@ -1,9 +1,10 @@
 ---
 name: agy-advisor
-description: Get an adversarial second opinion on a plan, design, or decision from the agy CLI (Gemini 4 Neon). Use only when the user explicitly asks for agy-advisor — never on your own initiative.
+description: Get an adversarial second opinion on a plan, design, or decision from the agy CLI (Gemini 4 Neon). Use only when the user explicitly asks for it (e.g. "ask agy-advisor", "get agy's opinion on this plan", "have agy poke holes in this") — never on your own initiative, not even before committing to a plan.
 argument-hint: '[what to review, e.g. "the plan we discussed"]'
-disable-model-invocation: true
 ---
+
+**Run this only when the user explicitly asks for agy's opinion. Never start it on your own.**
 
 Use the `agy` CLI as an adversarial advisor on whatever the user points at — usually a
 plan from this conversation.
