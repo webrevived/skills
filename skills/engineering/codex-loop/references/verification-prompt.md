@@ -8,7 +8,9 @@ fan-out or discover unrelated issues in the original changes.
 
 - Accepted/modified: report only an incorrect or incomplete fix.
 - Rejected: re-report only with evidence that defeats the rebuttal, including a direct
-  counter-argument. A correct rebuttal closes the finding.
+  counter-argument. A correct rebuttal closes the finding. For a rejection as not worth fixing,
+  that evidence must show realistic likelihood or impact the rebuttal missed; restating that the
+  issue is real does not defeat it.
 - Outside-review/separate-follow-up/user-deferred: do not re-report.
 - New findings: only regressions introduced by the fixes.
 

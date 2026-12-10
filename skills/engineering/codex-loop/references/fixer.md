@@ -14,13 +14,16 @@ Assign exactly one disposition to every finding, except an unresolved question:
 | --- | --- |
 | `accepted` | Real in-scope issue; applied the proposed fix. |
 | `modified` | Real in-scope issue; applied a different fix. |
-| `rejected` | Incorrect finding; give the concrete rebuttal. |
+| `rejected` | Incorrect finding, or real but not worth fixing (below); give the concrete rebuttal. |
 | `outside-review` | Pre-existing, neither worsened nor newly relied upon by the changes. |
 | `separate-follow-up` | Real work explicitly excluded from this phase or requiring a materially separate feature, phase, or external dependency. Explain why it cannot be completed here and the exact next action. |
 | `user-deferred` | Verified in-scope issue the user explicitly chose not to fix. Cite that decision. |
 
-Default real in-scope issues to accepted/modified. Inconvenience, low severity, fix size, or code
-outside originally edited lines does not justify a follow-up. Never choose user-deferred yourself.
+Default real in-scope issues to accepted/modified. Reject, with the reason, a real finding not
+worth fixing: unimportant, an overengineered fix, or a large change for a rare edge case or
+unlikely race. Weigh likelihood and impact against the fix's size and risk. Never reject
+security, data-loss, or data-integrity issues for rarity. Never use separate-follow-up to park
+inconvenient in-scope work, and never choose user-deferred yourself.
 
 **Authority boundary.** A fix may not, unless the plan or user already settled it: change
 user-visible product behavior beyond the stated requirements; weaken authorization, tenant
