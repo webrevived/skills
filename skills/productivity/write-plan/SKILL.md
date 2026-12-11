@@ -30,24 +30,28 @@ look alike.
 
 1. **Title + goal** — one paragraph on what exists when the plan is done.
 2. **Progress tracker**, directly under the goal: a phase/status table using only `not started`,
-   `in progress`, `done`, or `blocked`, plus "current phase" and "recommended next phase" lines.
-   End it with a literal instruction that the executing agent updates the tracker at the end of
-   its run, noting deviations and judgment calls in one line each.
-3. **Needs from user**, directly under the tracker: everything an agent cannot do or decide
-   itself — credentials and secrets, infrastructure applies, external accounts or app
-   registrations, test data, decisions deliberately left open — each tagged with the phase that
-   needs it. Write "None" when empty. Phases are executed unattended, so anything missing here
-   surfaces mid-run as a blocked phase.
+   `in progress`, `done`, or `blocked`. End it with a literal instruction that the executing
+   agent logs deviations and judgment calls in one line each (and marks the phase `done` only
+   when running standalone; an orchestrator like `build-plan` marks it `done` on commit).
+3. **Needs from user**, directly under the tracker: separate **blockers needed before building**
+   (credentials, secrets, external accounts or app registrations, test data, open product
+   decisions — each tagged with the phase that needs it) from **human gates before deploy**
+   (migrations, deploy windows, prod applies — built and applied locally, reported at the end,
+   and never block unattended execution). Write "None" when empty.
 4. **Decisions & context** — everything a fresh session needs that it can't get from the repo:
    load-bearing decisions made, rejected alternatives that would otherwise be relitigated,
-   constraints, and pointers to the files and docs that matter. If rationale already has a
-   durable home in architecture docs or an ADR, link it instead of duplicating it.
+   constraints, and pointers to the files and docs that matter. When the change touches schema,
+   stored state, wire/queue payloads, or live-running workers, state the rollout/rollback
+   expectation (e.g. expand-contract, version bump, or drain window). Link durable architecture
+   docs or ADRs instead of duplicating them.
 5. **Phases** — each with: goal, what to build (concrete — file paths, names, shapes), a coarse
-   task checklist, exit criteria with the exact commands to run, and a **Verify** section: for
-   user-visible work, concrete browser steps — how to sign in and as whom, URLs, flows to click
-   through, expected results, and the empty/error/permission-denied states; otherwise the
-   end-to-end check (API call, job run, query) with its expected result. Every phase leaves the
-   repo green (build, lint, test).
+   task checklist (outcomes like `"Rate limiter with denial path + tests"`, not micro-steps),
+   exit criteria with the exact commands to run, and a **Verify** section: for user-visible
+   work, the 1–3 core end-to-end browser flows (how to sign in and as whom, URLs, steps,
+   expected results — keep exhaustive empty/error/permission-denied matrices in automated tests
+   unless a state specifically needs live confirmation, and note any local DB cleanup);
+   otherwise the end-to-end check (API call, job run, query) with its expected result. Every
+   phase leaves the repo green (build, lint, test).
 
 Include this standing execution rule in the plan: at the start of each phase, verify the plan
 against the live repo and prior-phase deviations. Do not reopen settled decisions without new
@@ -57,20 +61,15 @@ than silently changing direction.
 ## Sizing phases
 
 A phase is **one agent session**, not a human workday. A capable model implements a multi-file
-feature — schema, logic, tests, wiring — in a single run, managing its own todo list. Never
-phase by kind of work (a scaffolding phase, a testing phase); phase only at real seams:
+feature — schema, logic, tests, wiring — in a single run. Never phase by kind of work (a
+scaffolding phase, a testing phase); phase only at real seams:
 
 - The user should review output or make a decision before the next part starts.
 - The output of one phase genuinely determines the design of the next.
 - The work is too large for one session's context even executed efficiently.
 
 Merge test: if an agent could execute two adjacent phases in one session with no ambiguity and
-no lost checkpoint, they are one phase. Most large features land at 2–4 phases; more is fine
-for genuinely large work, but each extra seam must be one of the three above.
-
-Keep task checklists coarse — outcomes ("`ToolCallExecutor` with denial path + tests"), not
-micro-steps. The implementing agent plans its own steps; the checklist exists so the user can
-see the shape of the run and the agent can self-verify coverage.
+no lost checkpoint, they are one phase. Most large features land at 2–4 phases.
 
 ## Saving
 
