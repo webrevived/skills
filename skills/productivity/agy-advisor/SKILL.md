@@ -1,10 +1,10 @@
 ---
 name: agy-advisor
-description: Get an adversarial second opinion on a plan, design, or decision from the agy CLI (Gemini 4 Neon). Use only when the user explicitly asks for it (e.g. "ask agy-advisor", "get agy's opinion on this plan", "have agy poke holes in this") — never on your own initiative, not even before committing to a plan.
+description: Get an adversarial second opinion on a plan, design, or decision from the agy CLI (Gemini 4 Neon). Use only when the user explicitly asks for it (e.g. "ask agy-advisor", "get agy's opinion on this plan", "have agy poke holes in this"), or when an orchestrating skill (e.g. build-plan) instructs it — never on your own initiative.
 argument-hint: '[what to review, e.g. "the plan we discussed"]'
 ---
 
-**Run this only when the user explicitly asks for agy's opinion. Never start it on your own.**
+**Run this only when the user or an orchestrating skill explicitly asks for agy's opinion. Never start it on your own.**
 
 Use the `agy` CLI as an adversarial advisor on whatever the user points at — usually a
 plan from this conversation.
@@ -33,7 +33,7 @@ and to call out any that are false and what would break.
 From the repo root:
 
 ```bash
-agy -p "$(cat "$BRIEF_FILE")" --model gemini-4-neon-high --output-format json
+agy -p "$(cat "$BRIEF_FILE")" --model gemini-4-neon-high --disable-slash-commands --output-format json
 ```
 
 - Read `response` and `conversation_id` from the JSON.

@@ -1,89 +1,109 @@
 ---
 name: agy-loop
-description: Review code changes with the agy CLI (Gemini 4 Neon), fix valid findings, and re-review the fixes until clean. Use only when the user explicitly asks for it (e.g. "run an agy loop", "agy-loop this", "have agy review and fix") — never on your own initiative, not even after finishing a change.
-argument-hint: '[review focus, base ref, or model]'
+description: Review uncommitted changes (or a committed range) with the agy CLI (Gemini 4 Neon), fix valid findings, and re-review the fixes until clean. Use only when the user explicitly asks for it (e.g. "run an agy loop", "agy-loop this", "have agy review and fix"), or when a plan or orchestrating skill (e.g. build-plan) instructs it — never on your own initiative.
+argument-hint: '[--auto] [--base <ref>] [--model <id>] [review focus]'
 ---
 
-**Run this only when the user explicitly asks for an agy loop. Never start it on your own.**
+**Run this only when the user or an orchestrating skill/plan explicitly asks for an agy loop. Never start it on your own.**
 
 Use the `agy` CLI as an independent reviewer. You fix; agy reviews. Loop until clean.
 
-## Run agy
+## Arguments
 
-If there are no changes in scope, stop and tell the user. Pick the model once for the whole
-loop: default `gemini-4-neon-high`; use `gemini-4-neon-xhigh` for large or high-risk
-changes (auth, security, payments, migrations, concurrency, core architecture), or whatever
-model the user names (`agy models` lists them).
+- `--auto`: unattended mode. Decide ordinary engineering calls yourself; escalate only for
+  the authority boundary below.
+- `--base <ref>`: review `<ref>` → working tree instead of `HEAD` → working tree.
+- `--model <id>`: override the model (`agy models` lists ids). Otherwise pick once for the
+  whole loop: **default `gemini-4-neon-xhigh`**; pick `gemini-4-neon-high` only for clearly
+  low-risk changes (UI/styling-only, docs/copy/tests-only, or a small isolated internal
+  refactor touching no contracts, auth, data, migrations, or concurrency; ignore generated
+  code and lockfiles). When in doubt, `gemini-4-neon-xhigh`. State the model and reason.
+- Remaining text: optional review focus.
 
-From the repo root, write the prompt to a temp file and run:
+## Setup & running agy
+
+Stop and tell the user if nothing is in scope (without `--base`: `git status --porcelain` is
+empty; with `--base <ref>`: `git diff --quiet <ref>` and `git ls-files --others --exclude-standard`
+are both empty).
+
+Resolve `SKILL_DIR` to the directory of this file and create `RUN="$(mktemp -d "${TMPDIR:-/tmp}/agy-loop.XXXXXX")"`.
+From the repo root, run:
 
 ```bash
-agy -p "$(cat "$PROMPT_FILE")" --model "$MODEL" --output-format json
+agy -p "$(cat "$PROMPT_FILE")" --model "$MODEL" --disable-slash-commands --output-format json > "$RUN/r${N}.json"
 ```
 
-- Read `response` and `conversation_id` from the JSON.
-- Don't pass `--mode` (`plan` and `accept-edits` deny shell commands headless, so agy can't
-  run `git diff`). The default mode works; the prompt keeps it read-only.
-- A run takes minutes — use a long timeout or run in the background and wait.
-- If `response` is empty or says a tool was auto-denied, agy's safety check was likely
-  unavailable: wait ~30s and rerun the same command once before asking the user.
-- If `agy` fails or times out, report the error; don't retry with invented flags.
+- Read `response` and `conversation_id` from `$RUN/r${N}.json`.
+- Never pass `--mode` (`plan` and `accept-edits` deny shell commands headlessly, so agy can't
+  run git). The prompt keeps it read-only.
+- Runs take minutes — use a long timeout or poll cleanly until exit. **In a subagent or
+  `--auto`, never end your turn to wait** (ending your turn hands control back to the parent).
+- If `response` is empty or says a tool was auto-denied, wait ~30s and rerun once. On error
+  or timeout, write `outcome: "open"` (`stop_reason: "review-failed"`) and report it; don't
+  retry with invented flags.
 
-## 1. Full review
+## 1. Full review (Round 1)
 
-Scope is uncommitted changes (staged, unstaged, and untracked) unless the user names a base
-ref or other scope. Don't paste the diff — agy runs git itself. Keep the brief cold: pass
-only the scope, user focus, and non-obvious user constraints (don't defend your code).
+Write a **cold** `$RUN/brief.md` starting with `## Review brief` containing only: scope
+(`HEAD` → working tree including untracked files, or `<ref>` → working tree), any user
+review focus, and non-obvious constraints not already in the repo. Never paste the diff,
+defend your code, or write an author summary of "what the change does" or "intent" — let agy
+read the diff and linked docs directly.
 
-Prompt agy to:
+Assemble verbatim (never paraphrase or drop rules) and run agy:
 
-- Include untracked files (`git status` + read new files directly, since `git diff` omits them).
-- Focus on issues introduced by, relied on, or worsened by the changes; flag a pre-existing
-  issue in related code only if it's serious.
-- Check for bugs, security, performance, dropped guards/invariants, missing or weakened
-  tests for changed behavior, unnecessary complexity, and the user's focus.
-- Respect the repo's architecture and conventions: flag complexity or structure only when
-  it creates concrete risk or maintenance friction (redundant state, diverging logic, dead
-  code, wrong layer) — skip style and framework-taste nitpicks.
-- Verify each candidate against callers, types, and surrounding code before reporting; drop
-  speculative "what-ifs" or cases already handled upstream.
-- On large or multi-area diffs, fan out read-only subagents by subsystem or concern as
-  needed, then verify and synthesize their findings.
-- Not edit, stage, commit, or delete any files — review only.
-- Report each finding with `file:line`, severity, concrete problem, and suggested fix, or
-  say plainly it found nothing.
+```bash
+{ cat "$SKILL_DIR/references/review-prompt.md"; printf '\n'; cat "$RUN/brief.md"; } > "$RUN/prompt-1.md"
+```
 
-## 2. Fix
+## 2. Triage and fix
 
-Judge each finding against the code — agy can be wrong.
+Judge every finding against real code — agy can be wrong.
 
-- Fix valid in-scope findings by default — don't punt them to follow-ups or "still open"
-  because they're low-severity, tedious, or touch adjacent callers/tests. Keep fixes
-  surgical (no unrelated cleanup).
-- Make ordinary engineering calls yourself; ask the user before changing intended product
-  behavior or loosening tests or security checks.
-- Note a one-line reason for each rejection. Ignore minor unrelated pre-existing comments;
-  note a pre-existing issue as a follow-up only if it's serious (fix it if the change relies
-  on, worsens, or newly exposes it).
-- Run relevant tests or checks before re-reviewing.
+- **Fix valid in-scope findings by default.** Keep fixes surgical; don't punt valid work to
+  follow-ups because it's low-severity or tedious.
+- **Reject with concrete evidence** if factually wrong, or if a real finding is genuinely
+  not worth fixing (unimportant, overengineered, or disproportionate for a rare edge case).
+  **Never reject security, auth, data-loss, or data-integrity issues for rarity.**
+- **Pre-existing issues:** ignore minor unrelated ones; log as follow-up only if serious
+  (fix if the change relies on, worsens, or newly exposes it).
+- **Authority boundary:** unless already settled by the plan or user, never change
+  user-visible product behavior beyond stated requirements, weaken auth/tenant isolation/
+  validation/data guarantees, delete or loosen tests without proving coverage remains, or
+  run destructive ops on shared environments. In `--auto`, decide everything else yourself
+  and escalate only when the sole correct fix crosses this boundary; interactively, also ask
+  on genuinely ambiguous product calls.
+- For tests added or updated for a finding, confirm they fail without the fix (or trace the
+  exact failure path) so they aren't vacuous. Run relevant tests, types, and lint before
+  re-reviewing.
 
-## 3. Focused re-review
+## 3. Focused re-review (Rounds 2–5)
 
-If you fixed nothing and have no rejections for agy to review, stop.
+Stop `clean` if you fixed nothing and have no rejections for agy to review. Stop `escalate`
+if any finding crossed the authority boundary in `--auto`.
 
-Otherwise, run the same command plus `-r <conversation_id>`. Tell agy what you fixed and
-how, what you rejected and why, and any pre-existing items logged as follow-ups. Prompt it
-to re-read modified files / `git diff` from disk (not Round 1 memory) and focus on the
-fixes, regressions they introduced, and rejections it still disagrees with — don't
-re-audit the whole diff, though a serious miss it happens to spot is still fair game.
-Review only, no edits.
+Otherwise write `$RUN/update-${N}.md` starting with `## Round update` (each fix + files +
+checks run, each rejection + concrete reason, any serious pre-existing follow-ups), assemble
+verbatim, and rerun with `-r <conversation_id>`:
 
-Repeat steps 2–3 until clean. Stop early on stalemate (agy repeats a rejected finding with
-no new evidence) or after 5 rounds.
+```bash
+{ cat "$SKILL_DIR/references/re-review-prompt.md"; printf '\n'; cat "$RUN/update-${N}.md"; } > "$RUN/prompt-${N}.md"
+```
 
-## Report
+Repeat steps 2–3 until clean. Stop early on:
 
-Rounds run, model used, and each finding → `fixed` / `rejected` (one-line reason). Include
-**Still open** or **Follow-ups** only for serious items that genuinely need the user's
-attention (unresolved high-impact disagreement, product/boundary call, serious pre-existing
-bug, or leftovers at the 5-round cap). Leave fixes uncommitted.
+- **Stalemate** (agy repeats a rejected finding with no new evidence) → `escalate` (`stop_reason: "stalemate"`).
+- **Thrash** (three consecutive rounds patching the same invariant and spawning the next defect) → `escalate` (`stop_reason: "thrash"`).
+- **Round cap** (5 rounds) → `open` (`stop_reason: "budget"`).
+
+## Finish & report
+
+Write `$RUN/outcome.json` with keys `outcome` (`"clean"` | `"open"` | `"escalate"`),
+`stop_reason` (`null` | `"stalemate"` | `"thrash"` | `"budget"` | `"review-failed"`),
+`model`, `rounds`, `conversation_id`, `still_open` (array), and `follow_ups` (array). Set
+`"clean"` only when agy reported clean with `still_open: []`.
+
+Report: run dir, model and reason, rounds, outcome, a compact table of every finding →
+`fixed` / `rejected` / `follow-up` / `open` (one-line reason), checks run, and **Still open**
+/ **Follow-ups** only for items that genuinely need attention. Leave fixes uncommitted. Never
+call the review clean unless `$RUN/outcome.json` says `"clean"`.
