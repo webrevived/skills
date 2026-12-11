@@ -4,9 +4,8 @@
   "required": [
     "verdict",
     "summary",
-    "coverage",
     "findings",
-    "unchecked_candidates"
+    "gaps"
   ],
   "properties": {
     "verdict": {
@@ -16,51 +15,11 @@
         "findings",
         "incomplete"
       ],
-      "description": "incomplete when unchecked_candidates is nonempty, even if findings is empty; otherwise findings for nonempty findings, or clean."
+      "description": "incomplete when gaps is nonempty; otherwise findings when findings is nonempty, or clean."
     },
     "summary": {
       "type": "string",
-      "description": "Two sentences at most, describing the state of the changeset overall."
-    },
-    "unchecked_candidates": {
-      "type": "array",
-      "description": "Initial-review candidates excluded by the candidate cap or left without a verifier verdict. Always empty in verification rounds. Preserve enough detail for a separate follow-up.",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "file",
-          "line",
-          "summary",
-          "reason"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^C[1-9][0-9]*$"
-          },
-          "file": {
-            "type": "string",
-            "description": "Repo-relative path."
-          },
-          "line": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "summary": {
-            "type": "string",
-            "description": "Candidate claim and concrete failure or cost scenario."
-          },
-          "reason": {
-            "type": "string",
-            "enum": [
-              "candidate_cap",
-              "verification_incomplete"
-            ]
-          }
-        }
-      }
+      "description": "Two sentences at most summarizing the state of the changeset and any checks that could not run."
     },
     "findings": {
       "type": "array",
@@ -69,25 +28,27 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "title",
+          "severity",
           "file",
           "line",
-          "severity",
-          "category",
-          "validation",
-          "failure_scenario",
-          "body",
+          "title",
+          "issue",
+          "fix",
           "repeat_of"
         ],
         "properties": {
           "id": {
             "type": "string",
             "pattern": "^F[1-9][0-9]*$",
-            "description": "Stable short id within this round, e.g. \"F1\"."
+            "description": "Stable short id within this round, e.g. F1."
           },
-          "title": {
+          "severity": {
             "type": "string",
-            "description": "One line, under 80 characters, stating the defect."
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
           },
           "file": {
             "type": "string",
@@ -98,83 +59,30 @@
             "minimum": 1,
             "description": "1-indexed line the finding anchors to."
           },
-          "severity": {
+          "title": {
             "type": "string",
-            "enum": [
-              "critical",
-              "major",
-              "minor"
-            ]
+            "description": "One line, under 90 characters, stating the defect."
           },
-          "category": {
+          "issue": {
             "type": "string",
-            "enum": [
-              "correctness",
-              "security",
-              "performance",
-              "test-coverage",
-              "maintainability",
-              "architecture",
-              "style",
-              "docs"
-            ]
+            "description": "Changed mechanism, reachable trigger, concrete failure or material cost in supported use, and code evidence."
           },
-          "validation": {
+          "fix": {
             "type": "string",
-            "enum": [
-              "confirmed",
-              "plausible"
-            ]
-          },
-          "failure_scenario": {
-            "type": "string",
-            "description": "Concrete input, state, timing, platform, divergence risk, or operational cost that makes the issue material."
-          },
-          "body": {
-            "type": "string",
-            "description": "Evidence that the issue is introduced or materially worsened by the reviewed changes, why it warrants action before commit, and the required direction for the fix."
+            "description": "Required invariant or concise fix direction."
           },
           "repeat_of": {
             "type": "string",
-            "description": "When re-reporting a finding from a prior round, the prior round's finding id (e.g. \"R1-F2\"). Empty string when this is new."
+            "description": "Prior round finding id (e.g. R1-F2) when re-reporting an unresolved issue; empty string otherwise."
           }
         }
       }
     },
-    "coverage": {
-      "type": "object",
-      "additionalProperties": false,
-      "description": "Initial review: actual delegation counts. Verification rounds: all zeros.",
-      "required": [
-        "finders",
-        "verifier_batches",
-        "dedicated_verifiers",
-        "candidates_assigned",
-        "candidates_checked"
-      ],
-      "properties": {
-        "finders": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "verifier_batches": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "dedicated_verifiers": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "candidates_assigned": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Candidates sent to verifiers."
-        },
-        "candidates_checked": {
-          "type": "integer",
-          "minimum": 0,
-          "description": "Candidates that received a verifier verdict."
-        }
+    "gaps": {
+      "type": "array",
+      "description": "Material coverage gaps only (missing diff or unreadable core files that prevented reviewing scope). Leave empty for normal read-only test limitations.",
+      "items": {
+        "type": "string"
       }
     }
   }

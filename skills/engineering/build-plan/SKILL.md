@@ -90,15 +90,18 @@ and final-message format:
 1. Run `codex-loop --auto --base <Base commit>`, then run one integrated end-to-end smoke check
    across the feature plus any Verify flows affected by its fixes.
 2. **Tie-breaker on Codex thrash/stalemate/budget:** If `codex-loop` stops on `thrash`,
-   `stalemate`, or `budget` (excluding authority-boundary questions for the user), invoke
-   `agy-advisor` once with the open or contested findings, rebuttals, and affected paths.
-   Apply what holds up, log rejected items and reasoning in the tracker, re-run affected
-   checks and Verify steps, and report the `agy-advisor` resolution alongside the
-   `codex-loop` run dir. Escalate only if a genuine authority-boundary decision or
+   `stalemate`, or `budget` (never for authority-boundary `questions`, `review-failed`, or a
+   missing/invalid outcome), check `still_open` in `<run dir>/outcome.json` — an empty `still_open`
+   on a tie-breaker stop is invalid, so escalate. Otherwise invoke `agy-advisor` once with every
+   entry in `still_open` (including contested rejections and applied fixes awaiting verification),
+   rebuttals, and affected paths. Apply what holds up, record a resolution for every entry in the
+   tracker, re-run affected checks and Verify steps, and report the `agy-advisor` resolution
+   alongside the `codex-loop` run dir. Escalate only if a genuine authority-boundary decision or
    unresolved high-impact disagreement remains.
 
 Accept the final review the same way (allowing a `thrash`/`stalemate`/`budget` Codex outcome
-only when `agy-advisor` resolved every open or contested item and left nothing open), and commit
+only when `questions` is empty, `still_open` was non-empty, and `agy-advisor` resolved every entry
+in `still_open` leaving nothing open), and commit
 `fix(<scope>): <plan name> codex final review`; skip the commit when it changed nothing.
 
 If a phase said to delete the plan, delete it in the final commit (or a cleanup commit if the
