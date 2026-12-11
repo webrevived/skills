@@ -1,10 +1,10 @@
 ---
 name: codex-loop
-description: Review uncommitted changes (or a committed range) with Codex, fix valid findings, and verify the fixes in bounded rounds. Use only when the user explicitly asks for codex-loop, or when a plan or orchestrating skill (e.g. build-plan) instructs it — never on your own initiative.
+description: Review uncommitted changes (or a committed range) with Codex, fix valid findings, and verify the fixes in bounded rounds. Use only when the user explicitly asks for it (e.g. "run a codex loop", "codex-loop this", "have codex review and fix"), or when a plan or orchestrating skill (e.g. build-plan) instructs it — never on your own initiative.
 argument-hint: '[medium|high] [--auto] [--base <ref>] [--model sol|astra] [--rounds N] [review focus]'
 ---
 
-**Run this only when the user or an orchestrating skill/plan explicitly asks for it.**
+**Run this only when the user or an orchestrating skill/plan explicitly asks for a codex loop. Never start it on your own.**
 
 Codex reviews an immutable git snapshot of the changes, you triage and fix valid findings in the
 working tree, and Codex verifies those fixes in bounded rounds.
