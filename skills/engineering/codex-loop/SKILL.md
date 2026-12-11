@@ -18,9 +18,15 @@ working tree, and Codex verifies those fixes in bounded rounds.
 - `--auto`: unattended mode. Decide ordinary engineering calls yourself; escalate only for the
   authority boundary below.
 - `--base <ref>`: review `<ref>` → working tree (e.g. a whole branch) instead of `HEAD` → working tree.
-- `--model sol|astra`: default `sol` (`gpt-6.2-sol`). Use `astra` (`gpt-6.3-astra`) only when the
-  user passes it explicitly — never pick it yourself, however sensitive the change. Save the alias
-  in `$RUN/model`; `run-codex.sh` maps it to the model id.
+- `--model sol|astra`: override the model (`sol` → `gpt-6.2-sol`, `astra` → `gpt-6.3-astra`).
+  When omitted, pick once for the whole loop (ignoring generated code and lockfiles):
+  - **Pick `astra`** for larger, cross-phase, or complex/high-stakes reviews — multi-module
+    features, whole-branch reviews (`--base`), or changes touching auth, tenant isolation,
+    migrations, concurrency, data integrity, or cross-service contracts.
+  - **Pick `sol`** for smaller, isolated, or lower-stakes changes — focused bug fixes,
+    UI/styling, docs/tests, or self-contained single-area edits.
+  Save the alias in `$RUN/model`; `run-codex.sh` maps it to the model id. State the model and a
+  one-line reason.
 - `--rounds N`: automatic round budget, default `3`.
 - Remaining text: optional review focus. Reject `low`, `xhigh`, and unknown or duplicate flags.
 
@@ -45,7 +51,7 @@ If there is a user review focus or non-obvious constraints not already in the re
 Never paste the diff, defend your code, or write an author summary of "what the change does" or
 "intent" — let Codex inspect the snapshot and repo docs directly.
 
-Report the run directory, model, level and reason, budget, and every path in `$RUN/untracked.txt` —
+Report the run directory, model and level (with reasons), budget, and every path in `$RUN/untracked.txt` —
 they are included in the snapshot and will be committed with the change, so flag anything that looks
 like a secret or artifact.
 
@@ -143,7 +149,7 @@ by what they approve.
 ## Finish
 
 Run `bash "$SKILL_DIR/scripts/outcome.sh" write "$RUN" [--stop <reason>]` to write `$RUN/outcome.json`
-(`outcome: clean | open | escalate`). Report: run directory, model, level and reason, rounds,
+(`outcome: clean | open | escalate`). Report: run directory, model and level (with reasons), rounds,
 outcome, a compact table of every finding → disposition → one-line reason, checks run and their
 limits, and each item in `still_open` and `follow_ups` with its next action. Fixes stay uncommitted.
 Never call the review clean unless `$RUN/outcome.json` says `"outcome": "clean"`.
