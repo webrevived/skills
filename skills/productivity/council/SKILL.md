@@ -1,6 +1,6 @@
 ---
 name: council
-description: Convene a council of two adversarial reviewers — Codex (GPT-6 Astra, high) and agy (Gemini 4 Neon, xhigh) — on a plan, approach, or decision, then verify their points and report what to change. Use only when the user explicitly asks for council — never on your own initiative.
+description: Convene a council of two adversarial reviewers — Codex (GPT-6.3 Astra, high) and agy (Gemini 4 Neon, xhigh) — on a plan, approach, or decision, then verify their points and report what to change. Use only when the user explicitly asks for council — never on your own initiative.
 argument-hint: '[what to review, e.g. "the plan"]'
 disable-model-invocation: true
 ---
@@ -36,7 +36,7 @@ and to call out any that are false and what would break.
 From the repo root, run both concurrently as one command:
 
 ```bash
-codex exec -m gpt-6-astra -c model_reasoning_effort="high" -s read-only \
+codex exec -m gpt-6.3-astra -c model_reasoning_effort="high" -s read-only \
   -o "$OUT/codex.md" - < "$BRIEF_FILE" > "$OUT/codex.log" 2>&1 &
 agy -p "$(cat "$BRIEF_FILE")" --model gemini-4-neon-xhigh --output-format json \
   > "$OUT/agy.json" 2> "$OUT/agy.log" &
@@ -72,4 +72,6 @@ In plain language, short:
 
 Don't change the plan until the user agrees. For follow-ups, resume agy with
 `-r <conversation_id>` from `agy.json`, and Codex with
-`codex exec resume <session id from codex.log> -m gpt-6-astra -c model_reasoning_effort="high" "<question>"`.
+`codex exec resume "$SESSION_ID" -m gpt-6.3-astra -c model_reasoning_effort="high" "<question>"`
+(using the session id from `codex.log` and the same model and reasoning effort as the
+original run).

@@ -33,7 +33,7 @@ esac
 model_alias="$(cat "$run/model")"
 case "$model_alias" in
   sol) model=gpt-6.2-sol ;;
-  astra) model=gpt-6-astra ;;
+  astra) model=gpt-6.3-astra ;;
   *) fail "invalid saved model alias: $model_alias (expected sol or astra)" ;;
 esac
 n="$(bash "$skill_dir/scripts/round-budget.sh" current "$run")"

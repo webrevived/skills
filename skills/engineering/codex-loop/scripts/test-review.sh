@@ -76,7 +76,7 @@ printf '{"round":1,"dispositions":[],"questions":[],"checks":[]}\n' > "$run/disp
 printf 'astra\n' > "$run/model"
 bash "$scripts/review.sh" "$run" > /dev/null
 bash "$scripts/wait.sh" "$run" 30 > /dev/null
-[[ "$(model_arg "$run/round-2.args-seen")" == gpt-6-astra ]] || fail "astra alias not resolved to its model id"
+[[ "$(model_arg "$run/round-2.args-seen")" == gpt-6.3-astra ]] || fail "astra alias not resolved to its model id"
 seen="$run/round-2.prompt-seen"
 grep -q "Latest fixes (round 1): $run/fixes-latest-1.diff" "$seen" || fail "latest fixes missing"
 grep -q "Cumulative fixes since S0: $run/fixes-cumulative-1.diff" "$seen" || fail "cumulative fixes missing"

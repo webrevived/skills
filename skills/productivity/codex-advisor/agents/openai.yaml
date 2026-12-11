@@ -1,0 +1,7 @@
+interface:
+  display_name: "Codex Advisor"
+  short_description: "Adversarial second opinion on a plan from Codex"
+  default_prompt: "Use $codex-advisor to adversarially review the plan we discussed."
+
+policy:
+  allow_implicit_invocation: true
