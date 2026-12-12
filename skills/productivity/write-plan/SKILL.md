@@ -83,12 +83,8 @@ convention requires it.
 ## Handoff
 
 End your final message with the kickoff in a code block, plus any open "Needs from user" items.
-In Claude Code with the `build-plan` skill installed, `/build-plan` executes every phase
-unattended:
-
-```
-/build-plan <plan-path>
-```
+With `build-plan` installed, give the host's command to execute every remaining phase unattended:
+`/build-plan <plan-path>` in Claude Code or `$build-plan <plan-path>` in Codex.
 
 To run a single phase instead, in any agent: `Read <plan-path> and build phase 1.` Add a trailing
 sentence only when something matters that the plan can't know (e.g. "phase 1's migration is
