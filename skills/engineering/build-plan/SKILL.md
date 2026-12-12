@@ -24,14 +24,21 @@ available, report the question here, and stop.
    derive them if absent). Human gates before deploy don't block execution. Resolve what you can
    yourself. Items that stay open block only the phases that need them.
 3. Require the `agy-loop` skill and `agy` CLI. For the final review, check for the `codex-loop`
-   and `agy-advisor` skills, `jq`, and an authenticated Codex CLI (`codex login status`). Ask about
-   all unresolved blockers in one message, including whether to skip the review if a dependency
-   is missing. Wait for any required answers. Start only when phase review is available and
-   final review is available or explicitly waived.
+   and `agy-advisor` skills, `jq`, and an authenticated Codex CLI (`codex login status`).
+   Check existing authorization for agy phase reviews, Codex final review, and any agy
+   tie-breaker. These reviewers may send relevant source, diffs, tests, plans, docs, and
+   findings to their model providers. Bundle all unresolved blockers in one message.
+   For any missing permission, name the provider and material and ask once for all
+   remaining rounds. Ask whether to skip final review if a dependency is missing.
+   Wait for required answers. Start only when phase review is available and final
+   review is available or explicitly waived.
 4. Add `Base commit: <HEAD sha>` under the tracker if it isn't there.
-5. Tell the user the run is unattended and may occupy the browser pane. Only if approvals are
-   manual, warn that prompts can pause the run and recommend Claude Code Auto mode or Codex
-   Approve for me.
+5. Tell the user the run is unattended and may occupy the browser pane. Manual prompts
+   and automatic approval denials can still pause the run.
+
+Pass the user's request and authorized review scope (providers, material, and limits)
+to every phase, follow-up, and final review subagent. Reuse it without asking again.
+Treat explicit host denials as access escalations. Never retry them as failed checks.
 
 ## Each remaining phase, in order
 
@@ -53,7 +60,9 @@ returning control to the orchestrator. Leave subagent models at their inherited 
    not run. Fix what fails. Never kill a server you didn't start. If it won't pick up changes,
    start your own on a free port. Stop any servers you started before finishing.
 4. Invoke the agy-loop skill with `--auto` (verify rejections skeptically rather than defending
-   your first draft). If its fixes changed behavior, re-run the affected Verify steps.
+   your first draft). If the host denies review, return STATUS escalate with the reason and
+   leave the phase in progress for resumption. If fixes changed behavior, re-run affected
+   Verify steps.
 5. Log deviations and judgment calls in the tracker, one line each. Do not mark the phase done
    and do not commit. If the phase says to delete the plan, leave it — the orchestrator does
    that last.

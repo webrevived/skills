@@ -11,6 +11,11 @@ plan from this conversation.
 
 ## 1. Brief agy
 
+Reuse the user's authorization across follow-ups, including limits passed by the orchestrator.
+Check that the brief and the files agy will inspect are in scope. Include any access limits
+in the brief. Ask only for missing scope. When requesting host approval, identify the
+reviewer, material, and user-requested workflow. Stop and report any explicit denial.
+
 agy has none of this conversation. Write a self-contained brief to a temp file:
 
 - The plan or decision in full, not a summary of it.

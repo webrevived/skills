@@ -26,6 +26,12 @@ Stop and tell the user if nothing is in scope (without `--base`: `git status --p
 empty; with `--base <ref>`: `git diff --quiet <ref>` and `git ls-files --others --exclude-standard`
 are both empty).
 
+Reuse the user's authorization across rounds, including limits passed by the orchestrator.
+Before each call, check new or changed review inputs locally, including non-ignored
+untracked files. Keep the prompt and the files agy reads within the approved scope.
+If a required input falls outside it, stop before sending and flag only the gap.
+When requesting host approval, identify the reviewer, material, and user-requested workflow.
+
 Resolve `SKILL_DIR` to the directory of this file and create `RUN="$(mktemp -d "${TMPDIR:-/tmp}/agy-loop.XXXXXX")"`.
 From the repo root, run:
 
@@ -38,9 +44,9 @@ agy -p "$(cat "$PROMPT_FILE")" --model "$MODEL" --disable-slash-commands --outpu
   run git). The prompt keeps it read-only.
 - Runs take minutes — use a long timeout or poll cleanly until exit. **In a subagent or
   `--auto`, never end your turn to wait** (ending your turn hands control back to the parent).
-- If `response` is empty or says a tool was auto-denied, wait ~30s and rerun once. On error
-  or timeout, write `outcome: "open"` (`stop_reason: "review-failed"`) and report it; don't
-  retry with invented flags.
+- Retry an empty response once after ~30s. On an explicit approval denial, stop immediately
+  and report the denied action and reason. For denials, errors, timeouts, or a second empty
+  response, write `outcome: "open"` (`stop_reason: "review-failed"`).
 
 ## 1. Full review (Round 1)
 
