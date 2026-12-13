@@ -26,7 +26,7 @@ make_repo() {
 }
 
 init_run() {
-  local run="$1" repo="$2" model="${3:-sol}" level="${4:-high}" budget="${5:-3}" base="${6:-}"
+  local run="$1" repo="$2" model="${3:-astra}" level="${4:-high}" budget="${5:-3}" base="${6:-}"
   mkdir -p "$run"
   printf '%s\n' "$repo" > "$run/repo"
   printf '%s\n' "$model" > "$run/model"
@@ -140,7 +140,7 @@ repo2="$scratch/repo2"
 make_repo "$repo2"
 printf 'edit\n' >> "$repo2/app.txt"
 run2="$scratch/run2"
-init_run "$run2" "$repo2" astra medium 1
+init_run "$run2" "$repo2" "" medium 1
 args_log2="$scratch/args2.txt"
 set +e
 CODEX_STUB_MODE=bad-verdict CODEX_STUB_ARGS_LOG="$args_log2" \

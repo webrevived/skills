@@ -1,7 +1,7 @@
 ---
 name: codex-loop
 description: Review uncommitted changes (or a committed range) with Codex, fix valid findings, and verify the fixes in bounded rounds. Use only when the user explicitly asks for it (e.g. "run a codex loop", "codex-loop this", "have codex review and fix"), or when a plan or orchestrating skill (e.g. build-plan) instructs it — never on your own initiative.
-argument-hint: '[medium|high] [--auto] [--base <ref>] [--model sol|astra] [--rounds N] [review focus]'
+argument-hint: '[medium|high] [--auto] [--base <ref>] [--model astra|sol] [--rounds N] [review focus]'
 ---
 
 **Run this only when the user or an orchestrating skill/plan explicitly asks for a codex loop. Never start it on your own.**
@@ -18,14 +18,13 @@ working tree, and Codex verifies those fixes in bounded rounds.
 - `--auto`: unattended mode. Decide ordinary engineering calls yourself; escalate only for the
   authority boundary below.
 - `--base <ref>`: review `<ref>` → working tree (e.g. a whole branch) instead of `HEAD` → working tree.
-- `--model sol|astra`: override the model (`sol` → `gpt-6.2-sol`, `astra` → `gpt-6.3-astra`).
-  When omitted, pick once for the whole loop (ignoring generated code and lockfiles):
-  - **Pick `astra`** for larger, cross-phase, or complex/high-stakes reviews — multi-module
-    features, whole-branch reviews (`--base`), or changes touching auth, tenant isolation,
-    migrations, concurrency, data integrity, or cross-service contracts.
-  - **Pick `sol`** for smaller, isolated, or lower-stakes changes — focused bug fixes,
-    UI/styling, docs/tests, or self-contained single-area edits.
-  Save the alias in `$RUN/model`; `run-codex.sh` maps it to the model id. State the model and a
+- `--model astra|sol` overrides the model (`astra` → `gpt-6.3-astra`, `sol` → `gpt-6.2-sol`).
+  When omitted, **default to `astra`**. Use `sol` only when the entire change is clearly
+  **both small and low-stakes**, such as a typo fix or a minor spacing adjustment.
+  Ignore generated code and lockfiles when judging size. Keep `astra` for whole-branch
+  or cross-phase reviews, changes touching auth, tenant isolation, migrations, concurrency,
+  data integrity, or cross-service contracts, and whenever in doubt.
+  Choose once for the whole loop. Save the alias in `$RUN/model` and state the model and a
   one-line reason.
 - `--rounds N`: automatic round budget, default `3`.
 - Remaining text: optional review focus. Reject `low`, `xhigh`, and unknown or duplicate flags.
@@ -38,7 +37,7 @@ file and initialize the run directory:
 ```bash
 RUN="$(mktemp -d "${TMPDIR:-/tmp}/codex-loop.XXXXXX")"
 git rev-parse --show-toplevel > "$RUN/repo"
-printf '%s\n' "$MODEL" > "$RUN/model"          # sol or astra, never a model id
+printf '%s\n' "${MODEL:-astra}" > "$RUN/model"  # astra or sol, never a model id
 printf '%s\n' "$LEVEL" > "$RUN/review-level"
 printf '%s\n' "$ROUNDS" > "$RUN/budget"
 bash "$SKILL_DIR/scripts/snapshot.sh" init "$RUN" "$BASE"   # omit $BASE for HEAD; exit 4 = nothing to review
