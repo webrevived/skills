@@ -1,0 +1,7 @@
+interface:
+  display_name: "ClickUp Review"
+  short_description: "Recommend what to build from a ClickUp task"
+  default_prompt: "Use $clickup-review to recommend the best approach for this task and wait for my approval before coding."
+
+policy:
+  allow_implicit_invocation: false
